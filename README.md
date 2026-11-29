@@ -23,7 +23,6 @@ A Docker Compose-based home automation infrastructure for Raspberry Pi, featurin
 
 - Docker and Docker Compose v2+
 - [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`) for secrets
-- [direnv](https://direnv.net/) (optional, for automatic environment loading)
 
 ## Quick Start
 
@@ -37,10 +36,6 @@ sudo usermod -aG docker $USER
 # Install the 1Password CLI (op): see
 # https://developer.1password.com/docs/cli/get-started/
 op --version
-
-# Install direnv (optional but recommended)
-sudo apt install direnv
-echo 'eval "$(direnv hook bash)"' >> ~/.bashrc
 ```
 
 ### 2. Clone and Configure
@@ -48,9 +43,6 @@ echo 'eval "$(direnv hook bash)"' >> ~/.bashrc
 ```bash
 git clone <repository-url>
 cd rpi-apps
-
-# Allow direnv to load environment
-direnv allow
 ```
 
 ### 3. Set Up Secrets (1Password)
@@ -133,13 +125,12 @@ To add a variable: add a field to the item, then a line to `.env.op`:
 ./scripts/with-secrets.sh docker compose logs -f
 ```
 
-To use plain `docker compose` in an interactive shell, set
-`RPI_APPS_DIRENV_SECRETS=1` before `direnv allow`; `.envrc` then exports the
-resolved values into that shell through the same loader.
+Plain `docker compose` does not see the 1Password values, so prefix every
+compose command with `./scripts/with-secrets.sh`.
 
 Commands below that use `$DOCKER_DIR` or `$DATA_DIR` (such as the backups)
 need those values too: run them under the loader with `bash -c '...'`, as in
-step 4, or use the direnv opt-in.
+step 4.
 
 ## Secrets
 
@@ -239,9 +230,6 @@ tar -czf full-backup-$(date +%Y%m%d).tar.gz $DOCKER_DIR $DATA_DIR
 
 # Verify 1Password is reachable and every reference resolves
 ./scripts/with-secrets.sh --check
-
-# If using the direnv opt-in, reload
-direnv allow
 ```
 
 ### Zigbee Coordinator Not Found
@@ -272,7 +260,6 @@ op item edit RPI_APPS_SECRETS --vault EnvSecrets "PUID=$(id -u)" "PGID=$(id -g)"
 rpi-apps/
 ├── docker-compose.yml    # Service definitions
 ├── .env.op              # 1Password op:// references (no values)
-├── .envrc               # Direnv configuration
 ├── start-apps.sh        # Pull + up, with secrets
 ├── stop-apps.sh         # Down, with secrets
 ├── scripts/

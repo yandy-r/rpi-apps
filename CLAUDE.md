@@ -42,7 +42,7 @@ Secrets come from **1Password** via `op://` references:
 - `.env.op` (tracked) holds only `NAME=op://<vault>/<item>/<field>` lines, by default `op://EnvSecrets/RPI_APPS_SECRETS/<NAME>`. Never put literal values in it.
 - `scripts/with-secrets.sh` runs a command under `op run --env-file=.env.op`. `op` missing: exit 3. Signed out: exit 4. A field empty: exit 5 (names listed, never values). A reference that does not resolve: op's error. Nothing runs on failure. `--check` resolves every reference without running a command (exit 0, 4 or 5).
 - Rotating a secret means changing its 1Password value only. Field list and setup: README.md § Set Up Secrets.
-- `start-apps.sh` / `stop-apps.sh` call the loader. `.envrc` adds `scripts/` to PATH and, only when `RPI_APPS_DIRENV_SECRETS=1`, exports the resolved values via `direnv_load ./scripts/with-secrets.sh -- direnv dump`.
+- `start-apps.sh` / `stop-apps.sh` call the loader. Run every other compose command as `./scripts/with-secrets.sh docker compose ...`.
 - `.gitignore` ignores `.env`, `.env.*`, `*.env`, `*.env.*` except `.env.op` / `*.example`.
 - `scripts/secrets-policy-check.sh` (CI: `.github/workflows/secrets-policy.yml`) fails on tracked env files (same patterns) other than `.env.op` / `*.example`, non-reference lines in `.env.op`, and workflow secrets other than `GITHUB_TOKEN` / `OP_SERVICE_ACCOUNT_TOKEN`.
 - Agents: never run `op signin`, read secret values, or run compose on the host.
