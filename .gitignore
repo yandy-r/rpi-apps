@@ -1,0 +1,11 @@
+# Env files: secrets live in 1Password. Only the op:// template is tracked.
+# Covers .env, .env.local, .env.bak, .env.keys, prod.env, prod.env.bak, ...
+.env
+.env.*
+*.env
+*.env.*
+!.env.op
+!*.example
+
+# npm debug logs
+npm-debug.log*

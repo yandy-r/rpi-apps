@@ -1,0 +1,164 @@
+networks:
+  apps:
+    name: apps
+    driver: bridge
+
+services:
+  # Homeassistant: Open source home automation that puts local control and privacy first.
+  # Docs: https://www.home-assistant.io/
+  homeassistant:
+    container_name: homeassistant
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-file: ${DOCKERLOGGING_MAXFILE}
+        max-size: ${DOCKERLOGGING_MAXSIZE}
+    environment:
+      - TZ=${TZ}
+      - UMASK=002
+      - PUID=${PUID}
+      - PGID=${PGID}
+    devices:
+      - /dev/gpiomem
+    volumes:
+      - ${DOCKER_DIR}/homeassistant:/config
+    image: lscr.io/linuxserver/homeassistant:latest
+
+  # Homebridge: HomeKit bridge for smart home devices
+  # Docs: https://github.com/homebridge/homebridge/wiki/Install-Homebridge-on-Docker
+  homebridge:
+    container_name: homebridge
+    restart: unless-stopped
+    cap_add:
+      - ALL
+    network_mode: host
+    logging:
+      driver: json-file
+      options:
+        max-file: ${DOCKERLOGGING_MAXFILE}
+        max-size: ${DOCKERLOGGING_MAXSIZE}
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - UMASK_SET=002
+      - UMASK=002
+    devices:
+      - /dev/video11:/dev/video10
+      - /dev/video11:/dev/video11
+      - /dev/video12:/dev/video12
+      - /dev/video13:/dev/video13
+      - /dev/video14:/dev/video14
+      - /dev/video15:/dev/video15
+      - /dev/video16:/dev/video16
+      - /dev/video18:/dev/video18
+      - /dev/video19:/dev/video19
+      - /dev/video20:/dev/video20
+      - /dev/video21:/dev/video21
+      - /dev/video22:/dev/video22
+      - /dev/video23:/dev/video23
+      - /dev/video31:/dev/video31
+    volumes:
+      - ${DOCKER_DIR}/homebridge:/homebridge
+      - /etc/localtime:/etc/localtime:ro
+    image: homebridge/homebridge:latest
+
+  # Mosquitto: MQTT Server
+  # Docs: https://mosquitto.org/
+  mosquitto:
+    container_name: mosquitto
+    restart: unless-stopped
+    cap_add:
+      - ALL
+    network_mode: host
+    logging:
+      driver: json-file
+      options:
+        max-file: ${DOCKERLOGGING_MAXFILE}
+        max-size: ${DOCKERLOGGING_MAXSIZE}
+    environment:
+      - UID=${PUID}
+      - GID=${PGID}
+      - TZ=${TZ}
+      - UMASK_SET=002
+      - UMASK=002
+    volumes:
+      - ${DOCKER_DIR}/mosquitto/config:/mosquitto/config
+      - ${DOCKER_DIR}/mosquitto/log:/mosquitto/log
+      - ${DOCKER_DIR}/mosquitto/data:/mosquitto/data
+      - /etc/localtime:/etc/localtime:ro
+    image: eclipse-mosquitto:latest
+
+  # Zigbee2MQTT: Allows you to use your Zigbee devices without the vendor's bridge or gateway.
+  # Docs: https://www.zigbee2mqtt.io/
+  # Github: https://github.com/Koenkk/zigbee2mqtt
+  zigbee2mqtt:
+    container_name: zigbee2mqtt
+    restart: unless-stopped
+    cap_add:
+      - ALL
+    networks:
+      apps: {}
+    ports:
+      # Frontend port
+      - 8080:8080
+    environment:
+      - UID=${PUID}
+      - GID=${PGID}
+      - TZ=${TZ}
+      - UMASK_SET=002
+      - UMASK=002
+    volumes:
+      - ${DOCKER_DIR}/zigbee2mqtt:/app/data
+      - /run/udev:/run/udev:ro
+    devices:
+      - /dev/ttyACM0:/dev/ttyACM0
+    image: koenkk/zigbee2mqtt:latest
+
+  # Scrypted is a high performance home video integration and automation platform.
+  # Docs: https://github.com/koush/scrypted
+  scrypted:
+    container_name: scrypted
+    restart: unless-stopped
+    cap_add:
+      - ALL
+    network_mode: host
+    logging:
+      driver: json-file
+      options:
+        max-file: ${DOCKERLOGGING_MAXFILE}
+        max-size: ${DOCKERLOGGING_MAXSIZE}
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - UMASK_SET=002
+      - UMASK=002
+      - SCRYPTED_WEBHOOK_UPDATE_AUTHORIZATION=Bearer ${SCRYPTED_WEBHOOK_UPDATE_AUTHORIZATION}
+      - SCRYPTED_WEBHOOK_UPDATE=http://${SCRYPTED_WEBHOOK_UPDATE}:10444/v1/update
+      - LD_LIBRARY_PATH=/opt/vc/lib
+    devices:
+      - /dev/video11:/dev/video10
+      - /dev/video11:/dev/video11
+      - /dev/video12:/dev/video12
+      - /dev/video13:/dev/video13
+      - /dev/video14:/dev/video14
+      - /dev/video15:/dev/video15
+      - /dev/video16:/dev/video16
+      - /dev/video18:/dev/video18
+      - /dev/video19:/dev/video19
+      - /dev/video20:/dev/video20
+      - /dev/video21:/dev/video21
+      - /dev/video22:/dev/video22
+      - /dev/video23:/dev/video23
+      - /dev/video31:/dev/video31
+    volumes:
+      - ${DOCKER_DIR}/scrypted:/server/volume
+      - ${DATA_DIR}/nvr:/nvr
+      - /etc/localtime:/etc/localtime:ro
+      - /opt/vc:/opt/vc
+    image: koush/scrypted
