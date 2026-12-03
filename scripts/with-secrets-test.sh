@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # the stub's $ expressions are meant for the child shell
-# Tests for scripts/with-secrets.sh (YAN-2497). A stub `op` on PATH stands in for the
+# Tests for scripts/with-secrets.sh. A stub `op` on PATH stands in for the
 # 1Password CLI, so no real op, account or secret is ever used.
 set -euo pipefail
 

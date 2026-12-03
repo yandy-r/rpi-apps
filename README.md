@@ -85,9 +85,9 @@ it in 1Password; the next `start-apps.sh` (or any loader command) picks it up.
 
 `scripts/with-secrets.sh` runs a command under
 `op run --env-file=.env.op`, so values exist only in that command's
-environment. Nothing runs if `op` is missing (exit 3), signed out (exit 4),
-cannot resolve a reference (op's error; exit 5 with `--check`), or a field is
-empty (exit 5, the empty names are listed).
+environment. Nothing runs if `op` is missing or signed out, or a reference
+does not resolve or is empty. `./scripts/with-secrets.sh --help` lists the exit
+codes.
 
 To add a variable: add a field to the item, then a line to `.env.op`:
 `NEW_KEY=op://EnvSecrets/RPI_APPS_SECRETS/NEW_KEY`.
@@ -293,7 +293,7 @@ When adding new services:
 
 ## License
 
-[Specify your license here]
+MIT. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
