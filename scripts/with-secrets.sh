@@ -54,7 +54,7 @@ esac
 
 [[ -r "$TEMPLATE" ]] || die 2 "cannot read $TEMPLATE"
 command -v op >/dev/null 2>&1 ||
-  die 3 "$TEMPLATE needs the 1Password CLI (op), which is not installed; see README.md § Secrets"
+  die 3 "$TEMPLATE needs the 1Password CLI (op), which is not installed; see README.md § Set Up Secrets"
 op whoami >/dev/null 2>&1 ||
   die 4 "op is not signed in; unlock the 1Password app (CLI integration) or set OP_SERVICE_ACCOUNT_TOKEN, then retry"
 
