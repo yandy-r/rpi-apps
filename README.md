@@ -239,6 +239,22 @@ sudo usermod -aG dialout $USER
 # Update device path in docker-compose.yml if needed
 ```
 
+### Video Devices Not Found
+
+Homebridge and Scrypted map the `/dev/videoN` devices listed under
+`x-video-devices` in `docker-compose.yml`.
+
+```bash
+# List video devices on the host
+ls -la /dev/video*
+
+# Check the video group owns them and your user is in it
+id -nG
+
+# Remove any entry under x-video-devices that the host does not have
+vim docker-compose.yml
+```
+
 ### Permission Issues
 
 ```bash
