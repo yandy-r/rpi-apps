@@ -93,7 +93,7 @@ check_tree() (
   done <<<"$hits"
 
   if ((failures > 0)); then
-    echo "secrets policy: $failures problem(s); see README.md § Secrets"
+    echo "secrets policy: $failures problem(s); see README.md § Set Up Secrets"
     exit 1
   fi
   echo "secrets policy: ok"

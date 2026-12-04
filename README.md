@@ -60,7 +60,7 @@ it in 1Password; the next `start-apps.sh` (or any loader command) picks it up.
 | `TZ` | all services | For example `Etc/UTC` |
 | `DOCKERLOGGING_MAXFILE`, `DOCKERLOGGING_MAXSIZE` | logging | For example `3` and `10m` |
 | `SCRYPTED_WEBHOOK_UPDATE` | scrypted | Host only; compose adds `http://` and `:10444/v1/update` |
-| `SCRYPTED_WEBHOOK_UPDATE_AUTHORIZATION` | scrypted | Secret. Token only; compose adds `Bearer ` |
+| `SCRYPTED_WEBHOOK_UPDATE_AUTHORIZATION` | scrypted | Secret. Token only; compose adds the `Bearer` prefix |
 
 1. Create the item `RPI_APPS_SECRETS` in the `EnvSecrets` vault with one
    field per row above. Enter values in the 1Password app, or create the
@@ -95,7 +95,14 @@ To add a variable: add a field to the item, then a line to `.env.op`:
 **Important**: Never commit env files with values. `.gitignore` ignores
 `.env`, `.env.*`, `*.env` and `*.env.*` (so `.env.local`, `.env.bak`,
 `.env.keys`, ...), except `.env.op` and `*.example`, and CI runs
-`scripts/secrets-policy-check.sh`.
+`scripts/secrets-policy-check.sh`. Run the loader and policy tests locally
+with:
+
+```bash
+bash scripts/with-secrets-test.sh
+bash scripts/secrets-policy-check.sh --selftest
+bash scripts/secrets-policy-check.sh
+```
 
 ### 4. Create Configuration Directories
 
@@ -127,21 +134,6 @@ To add a variable: add a field to the item, then a line to `.env.op`:
 
 Plain `docker compose` does not see the 1Password values, so prefix every
 compose command with `./scripts/with-secrets.sh`.
-
-Commands below that use `$DOCKER_DIR` or `$DATA_DIR` (such as the backups)
-need those values too: run them under the loader with `bash -c '...'`, as in
-step 4.
-
-## Secrets
-
-See [Set Up Secrets](#3-set-up-secrets-1password). Run the loader and policy
-tests locally with:
-
-```bash
-bash scripts/with-secrets-test.sh
-bash scripts/secrets-policy-check.sh --selftest
-bash scripts/secrets-policy-check.sh
-```
 
 ## Service Access
 
@@ -199,12 +191,15 @@ vim docker-compose.yml
 
 ### Backup Configuration
 
+`DOCKER_DIR` and `DATA_DIR` come from 1Password, so run the backups under the
+loader, as in step 4:
+
 ```bash
 # Backup all service configurations
-tar -czf backup-$(date +%Y%m%d).tar.gz $DOCKER_DIR
+./scripts/with-secrets.sh bash -c 'tar -czf "backup-$(date +%Y%m%d).tar.gz" "$DOCKER_DIR"'
 
 # Backup including data
-tar -czf full-backup-$(date +%Y%m%d).tar.gz $DOCKER_DIR $DATA_DIR
+./scripts/with-secrets.sh bash -c 'tar -czf "full-backup-$(date +%Y%m%d).tar.gz" "$DOCKER_DIR" "$DATA_DIR"'
 ```
 
 ### View Service Logs
@@ -254,27 +249,6 @@ id
 op item edit RPI_APPS_SECRETS --vault EnvSecrets "PUID=$(id -u)" "PGID=$(id -g)"
 ```
 
-## Project Structure
-
-```
-rpi-apps/
-├── docker-compose.yml    # Service definitions
-├── .env.op              # 1Password op:// references (no values)
-├── start-apps.sh        # Pull + up, with secrets
-├── stop-apps.sh         # Down, with secrets
-├── scripts/
-│   ├── with-secrets.sh          # 1Password loader (op run)
-│   ├── with-secrets-test.sh     # Loader tests (stub op)
-│   └── secrets-policy-check.sh  # CI policy check (--selftest for its tests)
-└── CLAUDE.md            # AI assistant documentation
-```
-
-## Security Considerations
-
-- Secrets live in 1Password and are resolved per command with `op run`
-- Services run with specified PUID/PGID for file permissions
-- Env files other than `.env.op` / `*.example` are gitignored, and CI fails on tracked env files, literal values in `.env.op`, or GitHub secrets other than the two allowed
-
 ## Hardware Notes
 
 - This project is designed for Raspberry Pi ARM architecture
@@ -284,12 +258,8 @@ rpi-apps/
 
 ## Contributing
 
-When adding new services:
-
-1. Use standard environment variables (TZ, PUID, PGID)
-2. Add logging configuration for consistency
-3. Document hardware requirements if applicable
-4. Choose appropriate network mode (host vs bridge)
+To add a service, follow the checklist in
+[CLAUDE.md § Adding New Services](CLAUDE.md#adding-new-services).
 
 ## License
 
