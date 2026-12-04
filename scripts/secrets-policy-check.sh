@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # fixtures hold literal ${{ }} and $vars on purpose
-# Secrets policy guard (YAN-2497): local secrets come from 1Password (op://).
-# Fails when, in tracked files:
-#   1. an env file (.env, .env.*, *.env, *.env.*) is tracked, other than the
-#      .env.op template and *.example;
-#   2. a .env.op line is anything but a comment, a blank line, or
-#      NAME=op://<vault>/<item>/<field> (no literal values, no duplicate names);
-#   3. a workflow or action reads a GitHub secret other than GITHUB_TOKEN and
-#      OP_SERVICE_ACCOUNT_TOKEN (every other credential comes from 1Password).
-# Exits 1 on a policy failure and 2 when the check cannot run.
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -17,8 +8,17 @@ usage() {
 Usage: ./scripts/secrets-policy-check.sh [--selftest]
 
 Checks the tracked files of this repository against the 1Password secrets
-policy. See README.md § Secrets. --selftest runs the check against scratch
-repositories.
+policy. Fails when, in tracked files:
+
+  1. an env file (.env, .env.*, *.env, *.env.*) is tracked, other than the
+     .env.op template and *.example;
+  2. a .env.op line is anything but a comment, a blank line, or
+     NAME=op://<vault>/<item>/<field> (no literal values, no duplicate names);
+  3. a workflow or action reads a GitHub secret other than GITHUB_TOKEN and
+     OP_SERVICE_ACCOUNT_TOKEN.
+
+Exits 1 on a policy failure and 2 when the check cannot run. --selftest runs
+the check against scratch repositories.
 EOF
 }
 

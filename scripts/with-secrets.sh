@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # $VERIFY is expanded by the child bash, not here
-# Run a command with the rpi-apps secrets from 1Password (YAN-2497, YAN-2507).
-#
-# Runs the command under `op run --env-file=.env.op`, which resolves the template's
-# op:// references into the command's environment only. Nothing runs when op is
-# missing (exit 3), signed out (exit 4), cannot resolve a reference (op's error),
-# or resolves one to an empty value (exit 5).
+# Run a command with the rpi-apps secrets from 1Password. Exit codes: see usage().
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
