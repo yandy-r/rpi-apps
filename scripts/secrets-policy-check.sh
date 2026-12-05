@@ -23,7 +23,7 @@ EOF
 }
 
 check_tree() (
-  local repo="$1" failures=0 hits line lineno name expr use loc
+  local repo="$1" failures=0 hits line lineno name
   cd "$repo"
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
     echo "error: $repo is not a git work tree" >&2
@@ -70,26 +70,12 @@ check_tree() (
     done <.env.op
   fi
 
-  # 3. GitHub secrets: workflows may read only GITHUB_TOKEN and the 1Password
-  # service account token. Only ${{ }} expressions and `secrets:` passthrough
-  # keys are inspected, and only the secret's name is printed.
-  hits="$(tracked_grep -n -o -E '\$\{\{[^}]*\}\}' -- .github/workflows .github/actions)"
+  # 3. Workflows may read only GITHUB_TOKEN and OP_SERVICE_ACCOUNT_TOKEN. Each
+  # secrets.X / secrets[ / secrets: / (secrets) use is one match; print the name only.
+  hits="$(tracked_grep -n -o -i -E '(^|[^/.A-Za-z0-9_-])secrets[[:space:]]*[.:)[][A-Za-z0-9_]*' -- .github)"
+  hits="$(grep -v -i -E ':[0-9]+:.?secrets\.(github_token|op_service_account_token)$' <<<"$hits" || true)"
   while IFS= read -r line; do
-    [[ -n "$line" ]] || continue
-    loc="${line%%:\$\{\{*}"
-    expr="${line#"$loc":}"
-    while IFS= read -r use; do
-      [[ -n "$use" ]] || continue
-      use="${use#"${use%%[sS]*}"}"
-      case "${use,,}" in
-        secrets.github_token | secrets.op_service_account_token) ;;
-        *) fail "workflow reads a GitHub secret other than OP_SERVICE_ACCOUNT_TOKEN: $loc $use" ;;
-      esac
-    done < <(grep -o -i -E '(^|[^.A-Za-z0-9_-])secrets(\.[A-Za-z0-9_]+|\[[^]]*\])?' <<<"$expr" || true)
-  done <<<"$hits"
-  hits="$(tracked_grep -n -i -E '^[[:space:]]*secrets[[:space:]]*:' -- .github/workflows .github/actions)"
-  while IFS= read -r line; do
-    [[ -n "$line" ]] && fail "workflow passes GitHub secrets to a called workflow: ${line%%:*}"
+    [[ -n "$line" ]] && fail "workflow uses a GitHub secret other than GITHUB_TOKEN / OP_SERVICE_ACCOUNT_TOKEN: $line"
   done <<<"$hits"
 
   if ((failures > 0)); then
@@ -178,26 +164,17 @@ selftest() (
 
   fresh
   mkdir -p "$scratch/repo/.github/workflows"
-  printf 'env:\n  OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}\n  T: ${{ secrets.GITHUB_TOKEN }}\n' \
+  printf 'name: Secrets policy\nsteps:\n  - run: scripts/with-secrets.sh x; scripts/secrets.sh\n  - if: steps.secrets.outputs.ok\nenv:\n  A: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}\n  T: ${{ secrets.GITHUB_TOKEN }}\n' \
     >"$scratch/repo/.github/workflows/ci.yml"
   expect_pass 'allowed workflow secrets'
 
-  printf 'name: Secrets policy\njobs:\n  secrets-policy:\n    if: ${{ steps.secrets.outputs.ok }}\n' \
-    >>"$scratch/repo/.github/workflows/ci.yml"
-  expect_pass 'secrets as a plain word or step id'
-
-  for fixture in 'secrets.TS_AUTHKEY' 'toJSON(secrets)' "secrets['X']"; do
+  for fixture in '${{ secrets.TS_AUTHKEY }}' '${{ toJSON(secrets) }}' "\${{ secrets['X'] }}" 'secrets: inherit' \
+    '${{ secrets.GITHUB_TOKEN }} ${{ secrets.OTHER }}'; do
     fresh
     mkdir -p "$scratch/repo/.github/workflows"
-    printf 'x: ${{ %s }}\n' "$fixture" >"$scratch/repo/.github/workflows/ci.yml"
-    expect_fail 'workflow reads a GitHub secret' "workflow secret: $fixture"
+    printf 'x: %s\n' "$fixture" >"$scratch/repo/.github/workflows/ci.yml"
+    expect_fail 'workflow uses a GitHub secret' "workflow secret: $fixture"
   done
-
-  fresh
-  mkdir -p "$scratch/repo/.github/workflows"
-  printf 'jobs:\n  call:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n' \
-    >"$scratch/repo/.github/workflows/ci.yml"
-  expect_fail 'passes GitHub secrets' 'secrets passthrough'
 
   rc=0
   out="$(check_tree "$scratch" 2>&1)" || rc=$?
